@@ -47,17 +47,19 @@ def build_dim_date(dfs: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
     dates = pd.DatetimeIndex(sorted(all_dates))
 
-    return pd.DataFrame({
-        "date_id": dates.strftime("%Y-%m-%d"),
-        "year": dates.year,
-        "month": dates.month,
-        "day": dates.day,
-        "day_of_week": dates.dayofweek,  # 0=Monday
-        "day_name": dates.day_name(),
-        "month_name": dates.month_name(),
-        "quarter": dates.quarter,
-        "is_weekend": (dates.dayofweek >= 5).astype(int),
-    })
+    return pd.DataFrame(
+        {
+            "date_id": dates.strftime("%Y-%m-%d"),
+            "year": dates.year,
+            "month": dates.month,
+            "day": dates.day,
+            "day_of_week": dates.dayofweek,  # 0=Monday
+            "day_name": dates.day_name(),
+            "month_name": dates.month_name(),
+            "quarter": dates.quarter,
+            "is_weekend": (dates.dayofweek >= 5).astype(int),
+        }
+    )
 
 
 def build_dim_customer(df: pd.DataFrame) -> pd.DataFrame:
@@ -73,9 +75,7 @@ def build_dim_customer(df: pd.DataFrame) -> pd.DataFrame:
     ].copy()
 
 
-def build_dim_category(
-    translations: pd.DataFrame, all_categories: set[str]
-) -> pd.DataFrame:
+def build_dim_category(translations: pd.DataFrame, all_categories: set[str]) -> pd.DataFrame:
     """Build product category dimension (Portuguese → English).
 
     Ensures every category referenced by dim_product exists, filling in
@@ -93,10 +93,12 @@ def build_dim_category(
     missing = all_categories - existing
 
     if missing:
-        fill = pd.DataFrame({
-            "product_category_name": sorted(missing),
-            "product_category_name_english": sorted(missing),
-        })
+        fill = pd.DataFrame(
+            {
+                "product_category_name": sorted(missing),
+                "product_category_name_english": sorted(missing),
+            }
+        )
         out = pd.concat([out, fill], ignore_index=True)
 
     return out
@@ -180,27 +182,17 @@ def build_fact_orders(df: pd.DataFrame) -> pd.DataFrame:
     # Convert timestamps → date_ids
     out["order_purchase_date_id"] = _date_id(df["order_purchase_timestamp"])
     out["order_approved_date_id"] = _date_id(df["order_approved_at"])
-    out["order_delivered_carrier_date_id"] = _date_id(
-        df["order_delivered_carrier_date"]
-    )
-    out["order_delivered_customer_date_id"] = _date_id(
-        df["order_delivered_customer_date"]
-    )
-    out["order_estimated_delivery_date_id"] = _date_id(
-        df["order_estimated_delivery_date"]
-    )
+    out["order_delivered_carrier_date_id"] = _date_id(df["order_delivered_carrier_date"])
+    out["order_delivered_customer_date_id"] = _date_id(df["order_delivered_customer_date"])
+    out["order_estimated_delivery_date_id"] = _date_id(df["order_estimated_delivery_date"])
 
     # Derived measures
     purchase_dt = _parse_date(df["order_purchase_timestamp"])
     delivered_dt = _parse_date(df["order_delivered_customer_date"])
     estimated_dt = _parse_date(df["order_estimated_delivery_date"])
 
-    out["delivery_days_actual"] = (
-        delivered_dt - purchase_dt
-    ).dt.total_seconds() / 86400.0
-    out["delivery_days_estimated"] = (
-        estimated_dt - purchase_dt
-    ).dt.total_seconds() / 86400.0
+    out["delivery_days_actual"] = (delivered_dt - purchase_dt).dt.total_seconds() / 86400.0
+    out["delivery_days_estimated"] = (estimated_dt - purchase_dt).dt.total_seconds() / 86400.0
     out["is_delivered"] = df["order_delivered_customer_date"].notna().astype(int)
     out["is_delivered_on_time"] = (
         (delivered_dt <= estimated_dt).astype(int).where(delivered_dt.notna(), None)
@@ -287,14 +279,8 @@ def transform(
 
     # Fact tables
     result["fact_orders"] = build_fact_orders(dfs["olist_orders_dataset"])
-    result["fact_order_items"] = build_fact_order_items(
-        dfs["olist_order_items_dataset"]
-    )
-    result["fact_order_payments"] = build_fact_order_payments(
-        dfs["olist_order_payments_dataset"]
-    )
-    result["fact_order_reviews"] = build_fact_order_reviews(
-        dfs["olist_order_reviews_dataset"]
-    )
+    result["fact_order_items"] = build_fact_order_items(dfs["olist_order_items_dataset"])
+    result["fact_order_payments"] = build_fact_order_payments(dfs["olist_order_payments_dataset"])
+    result["fact_order_reviews"] = build_fact_order_reviews(dfs["olist_order_reviews_dataset"])
 
     return result

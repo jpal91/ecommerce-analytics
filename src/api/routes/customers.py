@@ -11,9 +11,7 @@ router = APIRouter(prefix="/customers", tags=["customers"])
 
 
 @router.get("/{customer_unique_id}", response_model=CustomerDetail)
-def get_customer(
-    customer_unique_id: str, db: Session = Depends(get_db)
-) -> CustomerDetail:
+def get_customer(customer_unique_id: str, db: Session = Depends(get_db)) -> CustomerDetail:
     """Get a customer by their unique_id with order history summary."""
     row = (
         db.execute(

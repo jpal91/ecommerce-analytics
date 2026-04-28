@@ -32,7 +32,7 @@ def dispose_db() -> None:
         _engine.dispose()
 
 
-def get_db() -> Generator[Session, None, None]:
+def get_db() -> Generator[Session]:
     """FastAPI dependency that yields a SQLAlchemy session."""
     if _SessionLocal is None:
         raise RuntimeError("Database not initialized — did the lifespan run?")

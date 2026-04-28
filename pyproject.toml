@@ -1,11 +1,10 @@
 [project]
 name = "ecommerce-analytics"
 version = "0.1.0"
-description = "Add your description here"
+description = "E-Commerce Analytics Platform — end-to-end data pipeline with ETL, star schema, REST API, and dashboard."
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.136.1",
-    "matplotlib>=3.10.9",
     "numpy>=2.4.4",
     "pandas>=3.0.2",
     "plotly>=6.7.0",
@@ -22,3 +21,19 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.15.12",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

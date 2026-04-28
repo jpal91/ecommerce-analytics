@@ -85,9 +85,7 @@ def render_overview() -> None:
     )
     df_monthly = pd.DataFrame(monthly)
     df_monthly["period"] = (
-        df_monthly["year"].astype(str)
-        + "-"
-        + df_monthly["month"].astype(str).str.zfill(2)
+        df_monthly["year"].astype(str) + "-" + df_monthly["month"].astype(str).str.zfill(2)
     )
 
     fig = px.line(
@@ -452,9 +450,7 @@ def render_reviews() -> None:
             """
         )
         df_ms = pd.DataFrame(monthly_scores)
-        df_ms["period"] = (
-            df_ms["year"].astype(str) + "-" + df_ms["month"].astype(str).str.zfill(2)
-        )
+        df_ms["period"] = df_ms["year"].astype(str) + "-" + df_ms["month"].astype(str).str.zfill(2)
         fig = go.Figure()
         fig.add_trace(
             go.Bar(

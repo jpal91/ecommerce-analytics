@@ -56,15 +56,17 @@ def profile_dataframe(df: pd.DataFrame, name: str) -> pd.DataFrame:
 
     for col in df.columns:
         null_count = int(df[col].isna().sum())
-        rows.append({
-            "table": name,
-            "column": col,
-            "dtype": str(df[col].dtype),
-            "row_count": total,
-            "null_count": null_count,
-            "null_pct": round(null_count / total * 100, 2) if total else 0,
-            "unique_count": int(df[col].nunique()),
-        })
+        rows.append(
+            {
+                "table": name,
+                "column": col,
+                "dtype": str(df[col].dtype),
+                "row_count": total,
+                "null_count": null_count,
+                "null_pct": round(null_count / total * 100, 2) if total else 0,
+                "unique_count": int(df[col].nunique()),
+            }
+        )
     return pd.DataFrame(rows)
 
 

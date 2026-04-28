@@ -1,7 +1,6 @@
 """Pydantic models for API responses."""
 
 from datetime import date as date_type
-from typing import Optional
 
 from pydantic import BaseModel
 
@@ -12,9 +11,9 @@ class OrderSummary(BaseModel):
     order_id: str
     order_status: str
     purchase_date: date_type
-    delivery_days_actual: Optional[float] = None
+    delivery_days_actual: float | None = None
     is_delivered: bool
-    is_delivered_on_time: Optional[bool] = None
+    is_delivered_on_time: bool | None = None
     customer_state: str
 
     model_config = {"from_attributes": True}
@@ -22,7 +21,7 @@ class OrderSummary(BaseModel):
 
 class OrderItem(BaseModel):
     product_id: str
-    product_category: Optional[str] = None
+    product_category: str | None = None
     price: float
     freight_value: float
     seller_id: str
@@ -34,9 +33,9 @@ class OrderDetail(BaseModel):
     order_id: str
     order_status: str
     purchase_date: date_type
-    delivery_days_actual: Optional[float] = None
+    delivery_days_actual: float | None = None
     is_delivered: bool
-    is_delivered_on_time: Optional[bool] = None
+    is_delivered_on_time: bool | None = None
     customer_state: str
     customer_city: str
     items: list[OrderItem] = []
@@ -54,7 +53,7 @@ class CustomerDetail(BaseModel):
     customer_state: str
     total_orders: int
     total_spent: float
-    avg_review_score: Optional[float] = None
+    avg_review_score: float | None = None
 
     model_config = {"from_attributes": True}
 
@@ -64,7 +63,7 @@ class CustomerDetail(BaseModel):
 
 class ProductSummary(BaseModel):
     product_id: str
-    category_english: Optional[str] = None
+    category_english: str | None = None
     units_sold: int
     total_revenue: float
 
@@ -80,7 +79,7 @@ class SellerSummary(BaseModel):
     seller_state: str
     orders_fulfilled: int
     total_revenue: float
-    avg_review_score: Optional[float] = None
+    avg_review_score: float | None = None
 
     model_config = {"from_attributes": True}
 
@@ -95,7 +94,7 @@ class MonthlyRevenue(BaseModel):
     total_orders: int
     gross_revenue: float
     avg_order_value: float
-    revenue_change_mom: Optional[float] = None
+    revenue_change_mom: float | None = None
 
     model_config = {"from_attributes": True}
 

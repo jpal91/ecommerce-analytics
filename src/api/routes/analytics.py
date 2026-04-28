@@ -1,6 +1,6 @@
 """Analytics endpoints — pre-built aggregations and insights."""
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import RowMapping, text
