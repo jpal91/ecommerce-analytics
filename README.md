@@ -184,7 +184,6 @@ pytest tests/ -v
 - **Data quality handling** — deduplication, null handling, typo fixes, missing FK coverage
 - **API with pagination** — all list endpoints support `?page=&page_size=`, filtering by status/category/state
 - **Cached dashboard** — `@st.cache_resource` and `@st.cache_data` for responsive charts
-- **CI-ready** — lint, format check, ETL run, and 49 tests on every push
 
 ## Data
 
