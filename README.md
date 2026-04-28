@@ -48,7 +48,6 @@ dim_date · dim_customer · dim_product · dim_category · dim_seller · dim_geo
 ## Project Structure
 
 ```
-├── .github/workflows/ci.yml     # CI: ruff → pipeline → pytest
 ├── data/
 │   ├── raw/                     # 9 Olist CSVs (gitignored)
 │   └── processed/               # Transformed output
@@ -86,38 +85,31 @@ dim_date · dim_customer · dim_product · dim_category · dim_seller · dim_geo
 ### Option A: uv (recommended)
 
 ```bash
-git clone https://github.com/jpal91/ecommerce-analytics
+git clone https://github.com/jpal91/ecommerce-analytics.git
 cd data-project
 
-# Install dependencies
+### Install dependencies
 uv sync
 
-# Download the dataset from Kaggle and unzip into data/raw/
-# https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
-
-# Run the ETL pipeline
-uv run python -m src.etl.pipeline
-```
-
-### Option B: pip + venv
-
-```bash
-git clone https://github.com/jpal91/ecommerce-analytics
-cd data-project
-
-# Create and activate a virtual environment
+# OR Install dependencies without `uv` - Create and activate a virtual environment
 python -m venv .venv
 source .venv/bin/activate   # Linux/macOS
 # .venv\Scripts\activate    # Windows
-
-# Install dependencies
 pip install -e .
+###
 
 # Download the dataset from Kaggle and unzip into data/raw/
 # https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
+curl -L -o brazilian-ecommerce.zip\
+    https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce
+unzip -d data/raw brazilian-ecommerce.zip
 
-# Run the ETL pipeline
+### Run the ETL pipeline
+uv run python -m src.etl.pipeline
+
+# OR without uv
 python -m src.etl.pipeline
+###
 ```
 
 ## Usage
