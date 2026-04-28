@@ -18,8 +18,8 @@ data/raw/*.csv
 data/processed/*.csv
 *.zip
 
-# Notebook outputs
-notebooks/.ipynb_checkpoints/
+# DB
+ecommerce.db
 
 # OS
 .DS_Store
