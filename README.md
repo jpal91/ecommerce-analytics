@@ -1,5 +1,7 @@
 # E-Commerce Analytics Platform
 
+[![CI](https://github.com/jpal91/ecommerce-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/jpal91/ecommerce-analytics/actions/workflows/ci.yml)
+
 A full-stack data engineering project that ingests, transforms, and analyzes the [Olist Brazilian E-Commerce dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (~100k orders) through a complete pipeline: **ETL → star schema warehouse → REST API → interactive dashboard**.
 
 ## Architecture
