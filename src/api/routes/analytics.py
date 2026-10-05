@@ -26,14 +26,22 @@ def monthly_revenue(db: Session = Depends(get_db)) -> Sequence[RowMapping]:
         db.execute(
             text(
                 """
-                WITH monthly AS (
-                    SELECT d.year, d.month, d.month_name,
-                           COUNT(DISTINCT o.order_id) AS total_orders,
-                           ROUND(SUM(i.price), 2) AS gross_revenue,
-                           ROUND(AVG(i.price + i.freight_value), 2) AS avg_order_value
+                WITH order_totals AS (
+                    -- One row per order: item revenue and total incl. freight.
+                    SELECT o.order_id, o.order_purchase_date_id,
+                           SUM(i.price) AS items_value,
+                           SUM(i.price + i.freight_value) AS order_value
                     FROM fact_orders o
-                    JOIN dim_date d ON o.order_purchase_date_id = d.date_id
                     JOIN fact_order_items i ON o.order_id = i.order_id
+                    GROUP BY o.order_id
+                ),
+                monthly AS (
+                    SELECT d.year, d.month, d.month_name,
+                           COUNT(*) AS total_orders,
+                           ROUND(SUM(ot.items_value), 2) AS gross_revenue,
+                           ROUND(AVG(ot.order_value), 2) AS avg_order_value
+                    FROM order_totals ot
+                    JOIN dim_date d ON ot.order_purchase_date_id = d.date_id
                     GROUP BY d.year, d.month, d.month_name
                 )
                 SELECT year, month, month_name,

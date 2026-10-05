@@ -55,6 +55,15 @@ class TestAnalytics:
         assert "month" in first
         assert "gross_revenue" in first
 
+    def test_monthly_avg_order_value_is_per_order(self, api_client):
+        # Oct 2017 sample orders (items + freight): ord1 = 170 + 55, ord2 = 225,
+        # ord3 = 165 → per-order mean 205.0 (the old per-line-item mean was 153.75).
+        data = api_client.get("/analytics/revenue/monthly").json()
+        oct_2017 = next(m for m in data if (m["year"], m["month"]) == (2017, 10))
+        assert oct_2017["total_orders"] == 3
+        assert oct_2017["gross_revenue"] == 545.0
+        assert oct_2017["avg_order_value"] == 205.0
+
     def test_top_categories(self, api_client):
         response = api_client.get("/analytics/categories/top?limit=5")
         assert response.status_code == 200
