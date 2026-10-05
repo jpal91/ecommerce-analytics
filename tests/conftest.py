@@ -1,14 +1,21 @@
 """Shared fixtures for the test suite."""
 
+from collections.abc import Generator
+from pathlib import Path
+
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
-from src.api.database import dispose_db, init_db
+from src.api.database import get_db
+from src.api.main import app
+from src.etl.load import load
+from src.etl.transform import transform
 
 
-@pytest.fixture
-def sample_orders() -> pd.DataFrame:
+def make_orders() -> pd.DataFrame:
     """Minimal orders DataFrame covering key edge cases."""
     return pd.DataFrame(
         {
@@ -49,8 +56,7 @@ def sample_orders() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_products() -> pd.DataFrame:
+def make_products() -> pd.DataFrame:
     """Products with the known source typo (lenght)."""
     return pd.DataFrame(
         {
@@ -67,8 +73,7 @@ def sample_products() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_customers() -> pd.DataFrame:
+def make_customers() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "customer_id": ["cust1", "cust2", "cust3", "cust4"],
@@ -80,8 +85,7 @@ def sample_customers() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_reviews() -> pd.DataFrame:
+def make_reviews() -> pd.DataFrame:
     """Reviews with a duplicate review_id to test dedup logic."""
     return pd.DataFrame(
         {
@@ -106,8 +110,7 @@ def sample_reviews() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_order_payments() -> pd.DataFrame:
+def make_order_payments() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "order_id": ["ord1", "ord1", "ord3"],
@@ -119,8 +122,7 @@ def sample_order_payments() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_order_items() -> pd.DataFrame:
+def make_order_items() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "order_id": ["ord1", "ord1", "ord2", "ord3"],
@@ -139,8 +141,7 @@ def sample_order_items() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_sellers() -> pd.DataFrame:
+def make_sellers() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "seller_id": ["s1", "s2", "s3"],
@@ -151,8 +152,7 @@ def sample_sellers() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_category_translations() -> pd.DataFrame:
+def make_category_translations() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "product_category_name": ["cama_mesa_banho", "beleza_saude"],
@@ -161,8 +161,7 @@ def sample_category_translations() -> pd.DataFrame:
     )
 
 
-@pytest.fixture
-def sample_geolocation() -> pd.DataFrame:
+def make_geolocation() -> pd.DataFrame:
     return pd.DataFrame(
         {
             "geolocation_zip_code_prefix": [12345, 23456],
@@ -172,6 +171,54 @@ def sample_geolocation() -> pd.DataFrame:
             "geolocation_state": ["SP", "RJ"],
         }
     )
+
+
+# ── Fixtures ──────────────────────────────────────────────────────────────────
+
+
+@pytest.fixture
+def sample_orders() -> pd.DataFrame:
+    return make_orders()
+
+
+@pytest.fixture
+def sample_products() -> pd.DataFrame:
+    return make_products()
+
+
+@pytest.fixture
+def sample_customers() -> pd.DataFrame:
+    return make_customers()
+
+
+@pytest.fixture
+def sample_reviews() -> pd.DataFrame:
+    return make_reviews()
+
+
+@pytest.fixture
+def sample_order_payments() -> pd.DataFrame:
+    return make_order_payments()
+
+
+@pytest.fixture
+def sample_order_items() -> pd.DataFrame:
+    return make_order_items()
+
+
+@pytest.fixture
+def sample_sellers() -> pd.DataFrame:
+    return make_sellers()
+
+
+@pytest.fixture
+def sample_category_translations() -> pd.DataFrame:
+    return make_category_translations()
+
+
+@pytest.fixture
+def sample_geolocation() -> pd.DataFrame:
+    return make_geolocation()
 
 
 @pytest.fixture
@@ -200,12 +247,114 @@ def all_source_dfs(
     }
 
 
-@pytest.fixture
-def api_client():
-    """FastAPI TestClient with DB initialized."""
-    init_db()
-    from src.api.main import app
+def make_source_dfs() -> dict[str, pd.DataFrame]:
+    """All sample source DataFrames keyed by their raw table names."""
+    return {
+        "olist_orders_dataset": make_orders(),
+        "olist_products_dataset": make_products(),
+        "olist_customers_dataset": make_customers(),
+        "olist_order_reviews_dataset": make_reviews(),
+        "olist_order_items_dataset": make_order_items(),
+        "olist_order_payments_dataset": make_order_payments(),
+        "olist_sellers_dataset": make_sellers(),
+        "product_category_name_translation": make_category_translations(),
+        "olist_geolocation_dataset": make_geolocation(),
+    }
 
-    client = TestClient(app)
-    yield client
-    dispose_db()
+
+def make_bulk_delivered(n: int = 120) -> dict[str, pd.DataFrame]:
+    """Synthetic delivered orders in SP during January 2018.
+
+    Some analytics (e.g. delivery-by-state) only report groups with >= 100
+    orders, so the API test DB needs more volume than the edge-case samples.
+    Every 10th customer places a second order, so a "repeat" segment exists.
+    """
+    ids = range(n)
+    day = [1 + i % 28 for i in ids]
+    purchase = [f"2018-01-{d:02d} 10:00:00" for d in day]
+    return {
+        "olist_orders_dataset": pd.DataFrame(
+            {
+                "order_id": [f"bulk_ord{i}" for i in ids],
+                "customer_id": [f"bulk_cust{i}" for i in ids],
+                "order_status": "delivered",
+                "order_purchase_timestamp": purchase,
+                "order_approved_at": purchase,
+                "order_delivered_carrier_date": [f"2018-02-{d:02d} 10:00:00" for d in day],
+                "order_delivered_customer_date": [f"2018-02-{d:02d} 18:00:00" for d in day],
+                "order_estimated_delivery_date": [f"2018-03-{d:02d} 00:00:00" for d in day],
+            }
+        ),
+        "olist_customers_dataset": pd.DataFrame(
+            {
+                "customer_id": [f"bulk_cust{i}" for i in ids],
+                "customer_unique_id": [f"bulk_uniq{i - i % 10 // 9}" for i in ids],
+                "customer_zip_code_prefix": 12345,
+                "customer_city": "sao paulo",
+                "customer_state": "SP",
+            }
+        ),
+        "olist_order_items_dataset": pd.DataFrame(
+            {
+                "order_id": [f"bulk_ord{i}" for i in ids],
+                "order_item_id": 1,
+                "product_id": "p2",
+                "seller_id": "s1",
+                "price": 100.0,
+                "freight_value": 10.0,
+                "shipping_limit_date": [f"2018-01-{d:02d}" for d in day],
+            }
+        ),
+        "olist_order_payments_dataset": pd.DataFrame(
+            {
+                "order_id": [f"bulk_ord{i}" for i in ids],
+                "payment_sequential": 1,
+                "payment_type": "credit_card",
+                "payment_installments": 1,
+                "payment_value": 110.0,
+            }
+        ),
+        "olist_order_reviews_dataset": pd.DataFrame(
+            {
+                "review_id": [f"bulk_rev{i}" for i in ids],
+                "order_id": [f"bulk_ord{i}" for i in ids],
+                "review_score": [5 - i % 2 for i in ids],
+                "review_comment_title": None,
+                "review_comment_message": None,
+                "review_creation_date": [f"2018-02-{d:02d}" for d in day],
+                "review_answer_timestamp": [f"2018-02-{d:02d} 12:00:00" for d in day],
+            }
+        ),
+    }
+
+
+def build_test_db(db_path: Path) -> Path:
+    """Run the sample + bulk source data through the real transform and load steps."""
+    sources = make_source_dfs()
+    for name, extra in make_bulk_delivered().items():
+        sources[name] = pd.concat([sources[name], extra], ignore_index=True)
+    engine = load(transform(sources), db_path=db_path)
+    engine.dispose()
+    return db_path
+
+
+@pytest.fixture(scope="session")
+def test_db_path(tmp_path_factory) -> Path:
+    """A throwaway SQLite warehouse built once per test session."""
+    return build_test_db(tmp_path_factory.mktemp("db") / "test.db")
+
+
+@pytest.fixture
+def api_client(test_db_path) -> Generator[TestClient]:
+    """FastAPI TestClient whose DB dependency points at the test warehouse."""
+    engine = create_engine(f"sqlite:///{test_db_path}")
+
+    def _get_test_db() -> Generator[Session]:
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = _get_test_db
+    # Not used as a context manager, so the lifespan (which opens the real DB) doesn't run.
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+    engine.dispose()

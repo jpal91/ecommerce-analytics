@@ -1,12 +1,13 @@
 """Load: write transformed DataFrames into the SQLite warehouse."""
 
 import sqlite3
+from pathlib import Path
 
 import pandas as pd
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 
-from src.config import DATABASE_URL, ROOT
+from src.config import DATABASE_PATH, ROOT
 
 # Load order: dimensions first (respecting FK dependency chain), then facts.
 _TABLE_ORDER: list[str] = [
@@ -74,7 +75,7 @@ def _validate_rows_before_load(target: str, df: pd.DataFrame) -> tuple[int, int]
     return dupes, nulls
 
 
-def load(transformed: dict[str, pd.DataFrame]) -> Engine:
+def load(transformed: dict[str, pd.DataFrame], db_path: Path = DATABASE_PATH) -> Engine:
     """Create the warehouse and populate all tables.
 
     1. Runs DDL to create tables + indexes.
@@ -83,19 +84,18 @@ def load(transformed: dict[str, pd.DataFrame]) -> Engine:
 
     Args:
         transformed: dict of target table name → DataFrame.
+        db_path: SQLite file to write (defaults to the configured DATABASE_PATH).
 
     Returns:
         SQLAlchemy Engine connected to the populated database.
     """
     ddl = _read_ddl()
-    engine = create_engine(DATABASE_URL, echo=False)
+    engine = create_engine(f"sqlite:///{db_path}", echo=False)
 
     # Enable FK pragma on every new connection.
     event.listen(Engine, "connect", _enable_fk_pragma)
 
     # Execute DDL via raw sqlite3 (simpler for multi-statement SQL).
-    # The DATABASE_URL is "sqlite:///..." — extract the path.
-    db_path = str(ROOT / "ecommerce.db")
     with sqlite3.connect(db_path) as conn:
         conn.executescript(ddl)
 

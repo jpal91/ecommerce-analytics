@@ -1,5 +1,6 @@
 """Pipeline: run the full ETL process end-to-end."""
 
+from src.config import DATABASE_PATH
 from src.etl.extract import extract
 from src.etl.load import load
 from src.etl.transform import transform
@@ -25,7 +26,7 @@ def run() -> None:
     print("=" * 72)
     engine = load(transformed)
 
-    print("\nPipeline complete. Database ready at ecommerce.db")
+    print(f"\nPipeline complete. Database ready at {DATABASE_PATH}")
     engine.dispose()
 
 
